@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fd-server-mcp
+  namespace: agentgateway-system
+  labels:
+    app.kubernetes.io/managed-by: agentgateway-demo
+    agentgateway.dev/feature: fd-server-mcp
+    app: fd-server-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fd-server-mcp
+  template:
+    metadata:
+      labels:
+        app: fd-server-mcp
+    spec:
+      serviceAccountName: fd-server-mcp
+      containers:
+        - name: server
+          image: fd-server-mcp:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: MCP_TRANSPORT
+              value: streamable-http
+            - name: MCP_PORT
+              value: "8000"
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 30
